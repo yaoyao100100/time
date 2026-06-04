@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>下班倒计时</title>
+    <style>
+        :root {
+            --theme-main: #0071e3;
+            --theme-bg: #f5f5f7;
+            --theme-card: #ffffff;
+            --theme-text: #1d1d1f;
+            --theme-text-sec: #86868b;
+            --theme-border: #d2d2d7;
+            --theme-track: rgba(0, 0, 0, 0.05);
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --theme-bg: #000000;
+                --theme-card: #1c1c1e;
+                --theme-text: #f5f5f7;
+                --theme-text-sec: #98989d;
+                --theme-border: #38383a;
+                --theme-track: rgba(255, 255, 255, 0.1);
+            }
+        }
+        
+        body.theme-warning { --theme-main: #ff9500; }
+        body.theme-success { --theme-main: #34c759; }
+
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+            margin: 0; 
+            min-height: 100vh; 
+            background-color: var(--theme-bg); 
+            color: var(--theme-text); 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center;
+            transition: background-color 0.8s ease, color 0.8s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .dashboard {
+            width: 100%;
+            max-width: 360px;
+            padding: 24px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .hero-section {
+            text-align: center;
+            margin-top: 2vh;
+        }
+        .hero-title {
+            font-size: 16px;
+            font-weight: 500;
+            color: var(--theme-text-sec);
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+        }
+        .hero-time {
+            font-size: 72px;
+            font-weight: 800;
+            line-height: 1;
+            margin: 0;
+            color: var(--theme-main);
+            font-variant-numeric: tabular-nums;
+            transition: color 0.8s ease;
+        }
+
+        .progress-wrapper {
+            width: 100%;
+            margin-top: 16px;
+        }
+        .progress-track {
+            height: 12px;
+            background: var(--theme-track);
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--theme-main);
+            border-radius: 6px;
+            transition: width 1s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.8s ease;
+        }
+        .progress-status {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: var(--theme-text-sec);
+            margin-top: 8px;
+            font-weight: 500;
+        }
+
+        .controls-card {
+            background: var(--theme-card);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.04);
+            transition: background-color 0.8s ease;
+        }
+        
+        .input-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--theme-border);
+        }
+        .input-row.no-border {
+            border-bottom: none;
+        }
+        .input-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .input-label {
+            font-size: 15px;
+            font-weight: 600;
+        }
+        .input-hint {
+            font-size: 12px;
+            color: var(--theme-text-sec);
+        }
+        .input-action {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        input[type="text"] {
+            width: 72px;
+            padding: 8px;
+            border: none;
+            background: var(--theme-track);
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            text-align: center;
+            color: var(--theme-text);
+            outline: none;
+            transition: background 0.2s, box-shadow 0.2s;
+        }
+        input[type="text"]::placeholder {
+            color: var(--theme-text-sec);
+            font-weight: normal;
+            font-size: 14px;
+        }
+        input[type="text"]:focus {
+            box-shadow: 0 0 0 2px var(--theme-main);
+        }
+        
+        .btn-text {
+            background: none;
+            border: none;
+            color: var(--theme-main);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 6px;
+        }
+        .btn-text.danger { color: #ff3b30; }
+        
+        .extra-break-row {
+            background: var(--theme-track);
+            padding: 12px;
+            border-radius: 12px;
+            margin-top: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .extra-break-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: var(--theme-text-sec);
+        }
+        .extra-break-inputs {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .extra-break-inputs input[type="text"] {
+            background: var(--theme-card);
+            width: 76px;
+        }
+        
+        .add-break-btn {
+            width: 100%;
+            padding: 10px;
+            background: transparent;
+            border: 1px dashed var(--theme-border);
+            color: var(--theme-text-sec);
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 12px;
+            transition: color 0.2s, border-color 0.2s;
+        }
+        .add-break-btn:hover {
+            color: var(--theme-main);
+            border-color: var(--theme-main);
+        }
+
+        .btn-clear {
+            background: none;
+            border: none;
+            color: var(--theme-text-sec);
+            font-size: 13px;
+            cursor: pointer;
+            padding: 8px;
+            width: 100%;
+            text-align: center;
+            transition: color 0.2s;
+        }
+        .btn-clear:hover {
+            color: #ff3b30;
+        }
+
+        .btn-dinner-toggle {
+            align-self: center;
+            background: none;
+            border: none;
+            color: var(--theme-text-sec);
+            font-size: 12px;
+            cursor: pointer;
+            padding: 2px 8px;
+            margin-top: -10px;
+            opacity: 0.75;
+            transition: color 0.2s, opacity 0.2s;
+        }
+        .btn-dinner-toggle.active {
+            color: var(--theme-main);
+            font-weight: 600;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <div class="hero-section">
+            <div class="hero-title" id="status-title">预计下班时间</div>
+            <div class="hero-time" id="final-time">--:--</div>
+            
+            <div class="progress-wrapper">
+                <div class="progress-track">
+                    <div class="progress-fill" id="progress-bar"></div>
+                </div>
+                <div class="progress-status">
+                    <span id="time-worked">有效工时 0h 0m</span>
+                    <span id="time-left">剩工时 --</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls-card">
+            <div class="input-row">
+                <div class="input-info">
+                    <span class="input-label">上班</span>
+                    <span class="input-hint">数字如 1155</span>
+                </div>
+                <div class="input-action">
+                    <input type="text" id="start-main" inputmode="numeric" maxlength="5" placeholder="----">
+                    <button class="btn-text" onclick="fillNow('start-main')">现在</button>
+                </div>
+            </div>
+            
+            <div class="input-row">
+                <div class="input-info">
+                    <span class="input-label">晚饭开始</span>
+                    <span class="input-hint">默认加1小时</span>
+                </div>
+                <div class="input-action">
+                    <input type="text" id="dinner-start" inputmode="numeric" maxlength="5" placeholder="----">
+                    <button class="btn-text" onclick="fillNow('dinner-start')">现在</button>
+                </div>
+            </div>
+
+            <div class="input-row no-border">
+                <div class="input-info">
+                    <span class="input-label">晚饭结束</span>
+                </div>
+                <div class="input-action">
+                    <input type="text" id="dinner-end" inputmode="numeric" maxlength="5" placeholder="----">
+                    <button class="btn-text" onclick="fillNow('dinner-end')">现在</button>
+                </div>
+            </div>
+
+            <div id="extra-breaks-container"></div>
+            <button class="add-break-btn" onclick="addBreakRow()">+ 记录临时离开</button>
+        </div>
+        
+        <button class="btn-dinner-toggle" id="dinner-toggle-btn" onclick="toggleSkipDinner()">取消默认晚餐时间</button>
+        <button class="btn-clear" onclick="clearAll()">清除所有记录</button>
+    </div>
+
+    <script>
+        let timer = null;
+        let breakCounter = 0;
+        let skipDinner = false;
+
+        function updateDinnerToggleUI() {
+            const btn = document.getElementById('dinner-toggle-btn');
+            if (!btn) return;
+            btn.classList.toggle('active', skipDinner);
+            btn.innerText = skipDinner ? '已取消默认晚餐时间 · 按8小时' : '取消默认晚餐时间';
+        }
+
+        function toggleSkipDinner() {
+            skipDinner = !skipDinner;
+            updateDinnerToggleUI();
+            saveData();
+            calculate();
+        }
+
+        function formatInput(e) {
+            let raw = e.target.value.replace(/[^0-9]/g, '');
+            let formatted = raw;
+            if (raw.length > 2) {
+                formatted = raw.slice(0, raw.length - 2) + ':' + raw.slice(raw.length - 2);
+            }
+            e.target.value = formatted;
+            saveData();
+            calculate();
+
+            if (raw.length === 4 && e.type === 'input') {
+                const allInputs = Array.from(document.querySelectorAll('input[type="text"]'));
+                const currentIndex = allInputs.indexOf(e.target);
+                if (currentIndex < allInputs.length - 1) {
+                    allInputs[currentIndex + 1].focus();
+                } else {
+                    e.target.blur();
+                }
+            }
+        }
+
+        function fillNow(id) {
+            const now = new Date();
+            const h = String(now.getHours());
+            const m = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById(id).value = h + ':' + m;
+            saveData();
+            calculate();
+        }
+
+        function bindInputEvents(inputEl) {
+            inputEl.addEventListener('input', formatInput);
+            inputEl.addEventListener('blur', formatInput);
+        }
+
+        document.querySelectorAll('input[type="text"]').forEach(bindInputEvents);
+
+        function createBreakRow(startVal = '', endVal = '') {
+            breakCounter++;
+            const idS = 'extra-s-' + breakCounter;
+            const idE = 'extra-e-' + breakCounter;
+            
+            const container = document.getElementById('extra-breaks-container');
+            const row = document.createElement('div');
+            row.className = 'extra-break-row';
+            
+            row.innerHTML = `
+                <div class="extra-break-header">
+                    <span>临时离开段</span>
+                    <button class="btn-text danger" style="padding:0; font-size:12px;" onclick="removeBreakRow(this)">移除</button>
+                </div>
+                <div class="extra-break-inputs">
+                    <div style="display:flex; align-items:center; gap:4px;">
+                        <input type="text" id="${idS}" class="ex-start" placeholder="离开" value="${startVal}" inputmode="numeric" maxlength="5">
+                        <button class="btn-text" onclick="fillNow('${idS}')">现在</button>
+                    </div>
+                    <span style="color:var(--theme-text-sec); font-weight:bold;">-</span>
+                    <div style="display:flex; align-items:center; gap:4px;">
+                        <input type="text" id="${idE}" class="ex-end" placeholder="返回" value="${endVal}" inputmode="numeric" maxlength="5">
+                        <button class="btn-text" onclick="fillNow('${idE}')">现在</button>
+                    </div>
+                </div>
+            `;
+            container.appendChild(row);
+            bindInputEvents(document.getElementById(idS));
+            bindInputEvents(document.getElementById(idE));
+        }
+
+        function addBreakRow() {
+            createBreakRow();
+            saveData();
+            calculate();
+        }
+
+        function removeBreakRow(btn) {
+            btn.closest('.extra-break-row').remove();
+            saveData();
+            calculate();
+        }
+
+        function clearAll() {
+            document.querySelectorAll('input[type="text"]').forEach(el => el.value = '');
+            document.getElementById('extra-breaks-container').innerHTML = '';
+            skipDinner = false;
+            updateDinnerToggleUI();
+            localStorage.clear();
+            calculate();
+        }
+
+        function saveData() {
+            localStorage.setItem('startMain', document.getElementById('start-main').value);
+            localStorage.setItem('dinnerStart', document.getElementById('dinner-start').value);
+            localStorage.setItem('dinnerEnd', document.getElementById('dinner-end').value);
+            localStorage.setItem('skipDinner', skipDinner ? 'true' : 'false');
+            
+            const extraRows = document.querySelectorAll('.extra-break-row');
+            const extrasData = [];
+            extraRows.forEach(row => {
+                extrasData.push({
+                    s: row.querySelector('.ex-start').value,
+                    e: row.querySelector('.ex-end').value
+                });
+            });
+            localStorage.setItem('extrasData', JSON.stringify(extrasData));
+        }
+
+        function loadData() {
+            const sm = localStorage.getItem('startMain');
+            const ds = localStorage.getItem('dinnerStart');
+            const de = localStorage.getItem('dinnerEnd');
+            skipDinner = localStorage.getItem('skipDinner') === 'true';
+            updateDinnerToggleUI();
+            if (sm) document.getElementById('start-main').value = sm;
+            if (ds) document.getElementById('dinner-start').value = ds;
+            if (de) document.getElementById('dinner-end').value = de;
+
+            const extrasStr = localStorage.getItem('extrasData');
+            document.getElementById('extra-breaks-container').innerHTML = '';
+            if (extrasStr) {
+                JSON.parse(extrasStr).forEach(b => createBreakRow(b.s, b.e));
+            }
+
+            calculate();
+            if(timer) clearInterval(timer);
+            timer = setInterval(calculate, 60000);
+        }
+
+        function parseTime(val) {
+            if (!val) return null;
+            val = val.replace(/[^0-9]/g, '');
+            if (val.length === 0) return null;
+            let h = val.length <= 2 ? parseInt(val) : 
+                    val.length === 3 ? parseInt(val.substring(0, 1)) : parseInt(val.substring(0, 2));
+            let m = val.length <= 2 ? 0 : 
+                    val.length === 3 ? parseInt(val.substring(1, 3)) : parseInt(val.substring(2, 4));
+            if (h > 23 || m > 59) return -1;
+            return h * 60 + m;
+        }
+
+        function minutesToTime(minutes) {
+            const h = Math.floor(minutes / 60) % 24;
+            const m = minutes % 60;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+
+        function updateTheme(remainingMins) {
+            const body = document.body;
+            body.classList.remove('theme-warning', 'theme-success');
+            if (remainingMins <= 0) body.classList.add('theme-success');
+            else if (remainingMins <= 60) body.classList.add('theme-warning');
+        }
+
+        function calculate() {
+            const startRaw = parseTime(document.getElementById('start-main').value);
+            const dinnerSRaw = parseTime(document.getElementById('dinner-start').value);
+            const dinnerERaw = parseTime(document.getElementById('dinner-end').value);
+            
+            const titleEl = document.getElementById('status-title');
+            const timeEl = document.getElementById('final-time');
+            const bar = document.getElementById('progress-bar');
+            const txtWorked = document.getElementById('time-worked');
+            const txtLeft = document.getElementById('time-left');
+
+            if (startRaw === null || startRaw === -1) {
+                timeEl.innerText = "--:--";
+                titleEl.innerText = startRaw === -1 ? "上班时间格式错误" : "等待打卡";
+                bar.style.width = "0%";
+                txtWorked.innerText = "未开始"; txtLeft.innerText = "--";
+                updateTheme(999);
+                return;
+            }
+
+            let breaks = [];
+            let hasImplicitDinner = false;
+
+            // 处理晚饭逻辑
+            // 低频按钮开启时，直接忽略晚饭输入，按 8 小时计算
+            if (!skipDinner) {
+                if (dinnerSRaw === null && dinnerERaw === null) {
+                    hasImplicitDinner = true;
+                } else if (dinnerSRaw !== null && dinnerERaw !== null && dinnerSRaw !== -1 && dinnerERaw !== -1) {
+                    let ds = dinnerSRaw;
+                    let de = dinnerERaw;
+                    if (ds < startRaw) ds += 24 * 60;
+                    if (de < ds) de += 24 * 60;
+                    breaks.push({ s: ds, e: de });
+                } else {
+                    timeEl.innerText = "--:--";
+                    titleEl.innerText = "晚饭起止需同填或同空";
+                    return;
+                }
+            }
+
+            // 处理额外休息逻辑
+            let hasIncompleteExtra = false;
+            document.querySelectorAll('.extra-break-row').forEach(row => {
+                const exS = parseTime(row.querySelector('.ex-start').value);
+                const exE = parseTime(row.querySelector('.ex-end').value);
+                if (exS !== null && exE !== null && exS !== -1 && exE !== -1) {
+                    let actualS = exS;
+                    let actualE = exE;
+                    if (actualS < startRaw) actualS += 24 * 60;
+                    if (actualE < actualS) actualE += 24 * 60;
+                    breaks.push({ s: actualS, e: actualE });
+                } else if ((exS !== null || exE !== null) && (exS !== -1 && exE !== -1)) {
+                    hasIncompleteExtra = true;
+                }
+            });
+
+            if (hasIncompleteExtra) {
+                timeEl.innerText = "--:--";
+                titleEl.innerText = "临时离开起止需同填";
+                return;
+            }
+
+            // 目标总跨度：如果是默认晚饭，则需要经历 9 小时的时间跨度才算完
+            const targetActiveMins = hasImplicitDinner ? 9 * 60 : 8 * 60;
+            let finalMinutes = startRaw;
+            let activeCount = 0;
+            const maxSimulationMins = 24 * 60;
+
+            while (activeCount < targetActiveMins && (finalMinutes - startRaw) < maxSimulationMins) {
+                let isResting = false;
+                for (let b of breaks) {
+                    if (finalMinutes >= b.s && finalMinutes < b.e) {
+                        isResting = true; break;
+                    }
+                }
+                if (!isResting) activeCount++;
+                if (activeCount < targetActiveMins) finalMinutes++;
+            }
+
+            if (skipDinner) {
+                titleEl.innerText = "已取消默认晚饭，按8小时计算";
+            } else if (hasImplicitDinner) {
+                titleEl.innerText = "按默认1小时晚饭计算";
+            } else {
+                titleEl.innerText = "精确计算下班时间";
+            }
+
+            const finalTimeStr = minutesToTime(finalMinutes);
+            timeEl.innerText = finalTimeStr;
+            document.title = `${finalTimeStr} 走人`;
+
+            // 计算当前进度
+            const now = new Date();
+            let nowMins = now.getHours() * 60 + now.getMinutes();
+            if (finalMinutes > 24 * 60 && nowMins < 12 * 60) nowMins += 24 * 60;
+
+            let elapsedActive = 0;
+            if (nowMins > startRaw) {
+                for (let m = startRaw; m < nowMins; m++) {
+                    let isResting = false;
+                    for (let b of breaks) {
+                        if (m >= b.s && m < b.e) {
+                            isResting = true; break;
+                        }
+                    }
+                    if (!isResting) elapsedActive++;
+                }
+            }
+
+            let percent = (elapsedActive / targetActiveMins) * 100;
+            percent = Math.max(0, Math.min(100, percent));
+            bar.style.width = `${percent}%`;
+
+            if (percent > 0 && percent < 100) {
+                if (hasImplicitDinner) {
+                    // 如果含默认晚饭，显示整体经过时间更符合直觉
+                    txtWorked.innerText = `已过 ${Math.floor(elapsedActive / 60)}h ${elapsedActive % 60}m`;
+                    const left = targetActiveMins - elapsedActive;
+                    txtLeft.innerText = `剩余 ${Math.floor(left / 60)}h ${left % 60}m`;
+                } else {
+                    txtWorked.innerText = `已工时 ${Math.floor(elapsedActive / 60)}h ${elapsedActive % 60}m`;
+                    const left = targetActiveMins - elapsedActive;
+                    txtLeft.innerText = `剩工时 ${Math.floor(left / 60)}h ${left % 60}m`;
+                }
+                updateTheme(targetActiveMins - elapsedActive);
+            } else if (percent >= 100) {
+                txtWorked.innerText = "今日工时达标"; txtLeft.innerText = "剩时 0h 0m";
+                updateTheme(0);
+            } else {
+                txtWorked.innerText = "未开始"; txtLeft.innerText = "等待流逝";
+                updateTheme(999);
+            }
+        }
+
+        window.onload = loadData;
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === 'visible') calculate();
+        });
+    </script>
+</body>
+</html>
