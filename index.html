@@ -280,7 +280,7 @@
                 </div>
             </div>
             
-            <div class="input-row">
+            <div class="input-row" id="dinner-start-row">
                 <div class="input-info">
                     <span class="input-label">晚饭开始</span>
                     <span class="input-hint">默认加1小时</span>
@@ -291,7 +291,7 @@
                 </div>
             </div>
 
-            <div class="input-row no-border">
+            <div class="input-row no-border" id="dinner-end-row">
                 <div class="input-info">
                     <span class="input-label">晚饭结束</span>
                 </div>
@@ -316,9 +316,15 @@
 
         function updateDinnerToggleUI() {
             const btn = document.getElementById('dinner-toggle-btn');
+            const dinnerStartRow = document.getElementById('dinner-start-row');
+            const dinnerEndRow = document.getElementById('dinner-end-row');
             if (!btn) return;
             btn.classList.toggle('active', skipDinner);
             btn.innerText = skipDinner ? '已取消默认晚餐时间 · 按8小时' : '取消默认晚餐时间';
+            if (dinnerStartRow && dinnerEndRow) {
+                dinnerStartRow.style.display = skipDinner ? 'none' : 'flex';
+                dinnerEndRow.style.display = skipDinner ? 'none' : 'flex';
+            }
         }
 
         function toggleSkipDinner() {
@@ -339,7 +345,8 @@
             calculate();
 
             if (raw.length === 4 && e.type === 'input') {
-                const allInputs = Array.from(document.querySelectorAll('input[type="text"]'));
+                const allInputs = Array.from(document.querySelectorAll('input[type="text"]'))
+                    .filter(input => input.offsetParent !== null);
                 const currentIndex = allInputs.indexOf(e.target);
                 if (currentIndex < allInputs.length - 1) {
                     allInputs[currentIndex + 1].focus();
